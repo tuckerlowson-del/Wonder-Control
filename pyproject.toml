@@ -1,0 +1,10 @@
+[project]
+name = "wonder-control"
+version = "0.1.0"
+description = "Open-source local Windows desktop control companion and MCP bridge"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Wonder Studios" }]
+
+[project.urls]
+Repository = "https://github.com/tuckerlowson-del/Wonder-Control"
