@@ -1,0 +1,21 @@
+{
+  "name": "wonder-control",
+  "version": "0.2.0",
+  "description": "Wonder Studios desktop control centre",
+  "main": "src/main.js",
+  "author": "Wonder Studios",
+  "license": "MIT",
+  "scripts": { "start": "electron .", "dist": "electron-builder --win nsis" },
+  "devDependencies": { "electron": "^39.2.0", "electron-builder": "^26.0.12" },
+  "dependencies": { "electron-updater": "^6.6.2" },
+  "build": {
+    "appId": "studio.wonder.control",
+    "productName": "Wonder Control",
+    "asar": true,
+    "directories": { "output": "dist" },
+    "files": ["src/**/*", "package.json"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "Wonder-Control-Setup-${version}.${ext}" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true },
+    "publish": [{ "provider": "github", "owner": "tuckerlowson-del", "repo": "Wonder-Control" }]
+  }
+}
