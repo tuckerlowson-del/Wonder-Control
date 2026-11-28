@@ -2,55 +2,31 @@
 
 **Your desktop. Under your control.**
 
-Wonder Control is an open-source Windows desktop-control project by Wonder Studios. Windows is the first target; Bazzite Linux support is planned for the BC-250.
+Wonder Control is an open-source desktop control centre by Wonder Studios. Windows is the first target; Bazzite Linux support is planned for the AMD BC-250.
 
-## Current status
+## Current build
+- Electron desktop app with a dark Wonder Studios interface.
+- Secure renderer boundary: context isolation, sandboxing, and Node integration disabled.
+- Read-only local system information.
+- GitHub Releases update checks. Downloads and installation require user confirmation.
+- GitHub Actions builds the Windows x64 NSIS installer in the cloud.
+- ChatGPT MCP bridge and desktop-control tools are not connected yet.
 
-**Prototype 0.1 — connection foundation.** This first milestone contains:
-- A lightweight Python/Tkinter Windows companion app.
-- A local-only bridge bound to `127.0.0.1`.
-- A separate MCP stdio server for ChatGPT desktop clients that support custom local MCP servers.
-- Read-only PC status and visible-window listing.
-- App launching for a small allowlist, with a local approval prompt on the PC.
-- No OpenAI API key, no external service, no third-party Python packages, and no telemetry.
-
-This is not yet a full remote-desktop tool. Screen streaming, mouse/keyboard control, installer packaging, and Bazzite support are future milestones.
-
-## Requirements
-
-- Windows 10/11
-- Python 3.10+ with Tkinter
-- ChatGPT desktop client/account that supports local MCP server connections
-
-## Run the Windows app
-
-Open PowerShell in the repository:
-
-```powershell
-python .\src\wonder_control\app.py
+## Build locally
+Requires Node.js 22 or newer.
+```bash
+npm install
+npm start
+npm run dist
 ```
 
-Keep Wonder Control open while using its MCP tools.
+## GitHub Actions
+Run **Actions → Build Wonder Control for Windows → Run workflow** to create a test installer. The installer is uploaded as a workflow artifact.
 
-## Configure the MCP server
+To publish an updater-compatible release, push a version tag such as `v0.2.0`. The workflow publishes the installer and electron-updater metadata to GitHub Releases.
 
-In a ChatGPT desktop client that supports local MCP servers, add a server using:
-
-- **Name:** Wonder Control
-- **Transport:** STDIO
-- **Command:** `python`
-- **Arguments:** `C:\path\to\Wonder-Control\src\wonder_control\mcp_server.py`
-
-The MCP server is a local subprocess. It reads a short-lived local token created by the running app and talks only to `127.0.0.1:47831`. No API key is used. If your ChatGPT plan/client does not expose custom MCP connections, this direct connection cannot be enabled from that client; the app itself still runs locally.
-
-## Safety model
-
-- The HTTP bridge listens only on loopback, not the LAN or public internet.
-- Requests require a per-run random token stored in the current Windows user's Local AppData.
-- App launching is restricted to an explicit allowlist.
-- Each app-launch request requires confirmation in the local Wonder Control window.
-- No arbitrary shell, file deletion, password access, or unrestricted keyboard/mouse injection is exposed.
+## Security and privacy
+The renderer cannot access Node.js or the filesystem directly. Main-process operations use a narrow preload API. System information is read locally. No OpenAI API key or API billing is used. The planned ChatGPT connection uses an MCP bridge, which is not implemented in this build.
 
 ## License
-
-MIT. See [LICENSE](LICENSE).
+MIT
