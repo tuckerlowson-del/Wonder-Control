@@ -4,6 +4,7 @@ live-config-systemd
 systemd
 systemd-sysv
 linux-image-amd64
+isolinux
 firmware-linux
 firmware-iwlwifi
 firmware-realtek
