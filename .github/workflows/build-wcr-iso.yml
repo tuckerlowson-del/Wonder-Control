@@ -23,6 +23,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y live-build debootstrap xorriso squashfs-tools debian-archive-keyring
 
+      - name: Patch live-build Debian trixie Contents index path
+        run: |
+          FILE=/usr/lib/live/build/lb_chroot_linux-image
+          test -f "$FILE"
+          echo "Original Contents index reference:"
+          grep -n 'Contents-.*gz' "$FILE"
+          sudo sed -i 's@/dists/${LB_PARENT_DISTRIBUTION}/Contents-${LB_ARCHITECTURES}.gz@/dists/${LB_PARENT_DISTRIBUTION}/main/Contents-${LB_ARCHITECTURES}.gz@g' "$FILE"
+          echo "Patched Contents index reference:"
+          grep -n 'Contents-.*gz' "$FILE"
+
       - name: Configure Debian Live image
         working-directory: recovery
         run: |
