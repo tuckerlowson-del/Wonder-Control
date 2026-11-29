@@ -21,15 +21,19 @@ jobs:
       - name: Install live image build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build debootstrap xorriso squashfs-tools
+          sudo apt-get install -y live-build debootstrap xorriso squashfs-tools debian-archive-keyring
 
       - name: Configure Debian Live image
         working-directory: recovery
         run: |
           sudo lb config \
+            --mode debian \
             --distribution trixie \
             --architectures amd64 \
             --binary-images iso-hybrid \
+            --mirror-bootstrap http://deb.debian.org/debian \
+            --mirror-chroot http://deb.debian.org/debian \
+            --mirror-binary http://deb.debian.org/debian \
             --archive-areas "main contrib non-free non-free-firmware" \
             --bootappend-live "boot=live components username=wcr hostname=wonder-control locales=en_US.UTF-8" \
             --debian-installer false
