@@ -5,10 +5,6 @@ on:
   push:
     branches:
       - wonder-control-recovery
-    paths:
-      - "recovery/**"
-      - ".github/workflows/build-wcr-iso.yml"
-  push:
     tags:
       - "wcr-v*"
 
