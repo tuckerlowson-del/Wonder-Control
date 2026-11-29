@@ -40,6 +40,7 @@ jobs:
             --mode debian \
             --distribution trixie \
             --architectures amd64 \
+            --initsystem systemd \
             --binary-images iso-hybrid \
             --mirror-bootstrap http://deb.debian.org/debian \
             --mirror-chroot http://deb.debian.org/debian \
