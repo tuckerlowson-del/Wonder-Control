@@ -1,0 +1,69 @@
+name: Build Wonder Control Recovery ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - wonder-control-recovery
+    paths:
+      - "recovery/**"
+      - ".github/workflows/build-wcr-iso.yml"
+  push:
+    tags:
+      - "wcr-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-iso:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install live image build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y live-build debootstrap xorriso squashfs-tools
+
+      - name: Configure Debian Live image
+        working-directory: recovery
+        run: |
+          sudo lb config \
+            --distribution trixie \
+            --architectures amd64 \
+            --binary-images iso-hybrid \
+            --archive-areas "main contrib non-free non-free-firmware" \
+            --bootappend-live "boot=live components username=wcr hostname=wonder-control locales=en_US.UTF-8" \
+            --debian-installer false
+
+      - name: Build ISO
+        working-directory: recovery
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: sudo lb build
+
+      - name: Verify ISO exists
+        run: |
+          test -s recovery/live-image-amd64.hybrid.iso
+          ls -lh recovery/live-image-amd64.hybrid.iso
+          sha256sum recovery/live-image-amd64.hybrid.iso > recovery/live-image-amd64.hybrid.iso.sha256
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wonder-control-recovery-iso
+          path: |
+            recovery/live-image-amd64.hybrid.iso
+            recovery/live-image-amd64.hybrid.iso.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish tagged release
+        if: startsWith(github.ref, 'refs/tags/wcr-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            recovery/live-image-amd64.hybrid.iso
+            recovery/live-image-amd64.hybrid.iso.sha256
