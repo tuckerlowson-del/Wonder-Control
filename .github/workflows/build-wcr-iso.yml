@@ -34,6 +34,7 @@ jobs:
             --mirror-bootstrap http://deb.debian.org/debian \
             --mirror-chroot http://deb.debian.org/debian \
             --mirror-binary http://deb.debian.org/debian \
+            --security false \
             --archive-areas "main contrib non-free non-free-firmware" \
             --bootappend-live "boot=live components username=wcr hostname=wonder-control locales=en_US.UTF-8" \
             --debian-installer false
