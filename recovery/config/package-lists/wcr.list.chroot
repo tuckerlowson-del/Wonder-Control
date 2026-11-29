@@ -1,7 +1,6 @@
 live-boot
 live-config
 live-config-systemd
--live-config-sysvinit
 systemd
 systemd-sysv
 linux-image-amd64
