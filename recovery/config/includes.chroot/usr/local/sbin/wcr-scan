@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+OUT_DIR="/var/log/wonder-control"
+mkdir -p "$OUT_DIR"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+REPORT="$OUT_DIR/WCR-Diagnostic-$STAMP.txt"
+exec > >(tee -a "$REPORT") 2>&1
+
+section() {
+  printf '\n\n============================================================\n'
+  printf '%s\n' "$1"
+  printf '============================================================\n'
+}
+
+echo "WONDER CONTROL RECOVERY"
+echo "Diagnostic started: $(date -Is)"
+echo "Report: $REPORT"
+echo "Mode: read-only / observational; no disk changes will be made."
+
+section "SYSTEM AND FIRMWARE"
+uname -a || true
+printf 'Boot mode: '
+if [ -d /sys/firmware/efi ]; then echo "UEFI"; else echo "Legacy BIOS or EFI information unavailable"; fi
+if command -v efibootmgr >/dev/null 2>&1; then
+  efibootmgr -v 2>&1 || true
+fi
+
+section "CPU"
+lscpu 2>&1 || true
+if [ -r /proc/cpuinfo ]; then
+  grep -m 1 -E 'model name|Hardware' /proc/cpuinfo || true
+fi
+
+section "MEMORY"
+free -h 2>&1 || true
+if command -v dmidecode >/dev/null 2>&1; then
+  dmidecode --type memory 2>&1 || true
+fi
+echo "Note: this automatic pass inventories memory only; it does not run a stress test."
+
+section "MOTHERBOARD AND FIRMWARE DETAILS"
+dmidecode --type system --type baseboard --type bios 2>&1 || true
+
+section "PCI DEVICES"
+lspci -nnk 2>&1 || true
+
+section "USB DEVICES"
+lsusb 2>&1 || true
+lsusb -t 2>&1 || true
+
+section "STORAGE DEVICES AND PARTITIONS"
+lsblk -e 7 -o NAME,PATH,TYPE,SIZE,RO,RM,TRAN,MODEL,SERIAL,FSTYPE,FSVER,LABEL,UUID,MOUNTPOINTS 2>&1 || true
+blkid 2>&1 || true
+if command -v smartctl >/dev/null 2>&1; then
+  echo "--- SMART device discovery ---"
+  smartctl --scan-open 2>&1 || true
+  while read -r disk dtype; do
+    [ "$dtype" = "disk" ] || continue
+    echo
+    echo "--- SMART details for $disk (read-only query) ---"
+    timeout 20s smartctl -x "$disk" 2>&1 || timeout 20s smartctl -x -d sat "$disk" 2>&1 || true
+  done < <(lsblk -dnpo NAME,TYPE 2>/dev/null || true)
+fi
+
+section "NVME DETAILS"
+if command -v nvme >/dev/null 2>&1; then
+  nvme list 2>&1 || true
+  for controller in /dev/nvme[0-9]; do
+    [ -e "$controller" ] || continue
+    echo "--- $controller SMART log ---"
+    timeout 15s nvme smart-log "$controller" 2>&1 || true
+  done
+fi
+
+section "TEMPERATURE AND SENSOR READINGS"
+if command -v sensors >/dev/null 2>&1; then
+  sensors -A 2>&1 || true
+else
+  echo "Sensor utility unavailable."
+fi
+
+section "FAILED SYSTEM SERVICES"
+systemctl --failed --no-pager 2>&1 || true
+
+section "KERNEL WARNINGS AND ERRORS"
+journalctl -b -k -p warning..alert --no-pager -n 400 2>&1 || true
+echo
+echo "--- dmesg warnings/errors ---"
+dmesg --level=err,warn --color=never 2>&1 | tail -n 400 || true
+
+section "WINDOWS PARTITION CLUES"
+echo "The following is partition metadata only. No Windows volume is mounted or modified."
+lsblk -f 2>&1 || true
+echo "Look for EFI System partitions (usually FAT32) and Windows NTFS partitions."
+
+section "SUMMARY"
+echo "Diagnostic finished: $(date -Is)"
+echo "Report file: $REPORT"
+echo "No partitions were formatted, repaired, or written to by this scan."
+echo "No stress test was started and no thermal/power protection was changed."
+chmod 600 "$REPORT" 2>/dev/null || true
+echo
+echo "WCR scan complete. Keep this report and share it for analysis."
