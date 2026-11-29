@@ -1,0 +1,14 @@
+[Unit]
+Description=Wonder Control Recovery automatic diagnostic scan
+After=local-fs.target systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/wcr-scan
+TimeoutStartSec=5min
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target
