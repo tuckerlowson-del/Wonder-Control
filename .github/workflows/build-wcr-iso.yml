@@ -22,6 +22,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y live-build debootstrap xorriso squashfs-tools debian-archive-keyring isolinux syslinux syslinux-common librsvg2-bin dctrl-tools
+          sudo ln -sf /usr/bin/rsvg-convert /usr/bin/rsvg
+          test -x /usr/bin/rsvg
 
       - name: Patch live-build Debian trixie Contents index path
         run: |
