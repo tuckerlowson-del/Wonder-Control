@@ -42,6 +42,7 @@ jobs:
             --architectures amd64 \
             --initsystem systemd \
             --build-with-chroot false \
+            --memtest none \
             --binary-images iso-hybrid \
             --mirror-bootstrap http://deb.debian.org/debian \
             --mirror-chroot http://deb.debian.org/debian \
