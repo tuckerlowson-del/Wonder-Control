@@ -25,6 +25,18 @@ jobs:
           sudo ln -sf /usr/bin/rsvg-convert /usr/bin/rsvg
           test -x /usr/bin/rsvg
 
+      - name: Repair Debian Live ISOLINUX bootloader links
+        run: |
+          # Debian's live-build package ships these as symlinks. Recreate them
+          # explicitly so the ISO build cannot fail on broken package links.
+          sudo install -d /usr/share/live/build/bootloaders/isolinux
+          test -s /usr/lib/ISOLINUX/isolinux.bin
+          test -s /usr/lib/syslinux/modules/bios/vesamenu.c32
+          sudo ln -sfn /usr/lib/ISOLINUX/isolinux.bin /usr/share/live/build/bootloaders/isolinux/isolinux.bin
+          sudo ln -sfn /usr/lib/syslinux/modules/bios/vesamenu.c32 /usr/share/live/build/bootloaders/isolinux/vesamenu.c32
+          test -s /usr/share/live/build/bootloaders/isolinux/isolinux.bin
+          test -s /usr/share/live/build/bootloaders/isolinux/vesamenu.c32
+
       - name: Patch live-build Debian trixie Contents index path
         run: |
           FILE=/usr/lib/live/build/lb_chroot_linux-image
