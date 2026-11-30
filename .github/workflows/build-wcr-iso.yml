@@ -22,8 +22,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y live-build debootstrap xorriso squashfs-tools debian-archive-keyring isolinux syslinux syslinux-common librsvg2-bin dctrl-tools
-          sudo ln -sf /usr/bin/rsvg-convert /usr/bin/rsvg
-          test -x /usr/bin/rsvg
 
       - name: Repair Debian Live ISOLINUX bootloader links
         run: |
@@ -57,6 +55,7 @@ jobs:
             --initsystem systemd \
             --build-with-chroot false \
             --memtest none \
+            --syslinux-splash none \
             --binary-images iso-hybrid \
             --mirror-bootstrap http://deb.debian.org/debian \
             --mirror-chroot http://deb.debian.org/debian \
