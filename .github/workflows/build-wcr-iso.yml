@@ -23,6 +23,41 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y live-build debootstrap xorriso squashfs-tools debian-archive-keyring isolinux syslinux syslinux-common librsvg2-bin dctrl-tools
 
+      - name: Add legacy librsvg compatibility wrapper
+        run: |
+          # Ubuntu ships rsvg-convert; this live-build version still calls the old rsvg CLI.
+          sudo tee /usr/bin/rsvg >/dev/null <<'EOF'
+          #!/bin/sh
+          set -eu
+          format=""
+          height=""
+          width=""
+          input=""
+          output=""
+          while [ "$#" -gt 0 ]; do
+            case "$1" in
+              --format) format="$2"; shift 2 ;;
+              --height) height="$2"; shift 2 ;;
+              --width) width="$2"; shift 2 ;;
+              --*) echo "Unsupported legacy rsvg option: $1" >&2; exit 2 ;;
+              *)
+                if [ -z "$input" ]; then input="$1"; else output="$1"; fi
+                shift
+                ;;
+            esac
+          done
+          [ -n "$input" ] && [ -n "$output" ] || { echo "Expected input and output SVG/PNG paths" >&2; exit 2; }
+          args=()
+          [ -z "$format" ] || args+=(--format "$format")
+          [ -z "$height" ] || args+=(--height "$height")
+          [ -z "$width" ] || args+=(--width "$width")
+          exec /usr/bin/rsvg-convert "${args[@]}" "$input" -o "$output"
+          EOF
+          sudo chmod 0755 /usr/bin/rsvg
+          /usr/bin/rsvg --help >/dev/null 2>&1 || true
+          test -x /usr/bin/rsvg
+          test -x /usr/bin/rsvg-convert
+
       - name: Repair Debian Live ISOLINUX bootloader links
         run: |
           sudo install -d /usr/share/live/build/bootloaders/isolinux
@@ -32,8 +67,6 @@ jobs:
           sudo ln -sfn /usr/lib/syslinux/modules/bios/vesamenu.c32 /usr/share/live/build/bootloaders/isolinux/vesamenu.c32
           test -s /usr/share/live/build/bootloaders/isolinux/isolinux.bin
           test -s /usr/share/live/build/bootloaders/isolinux/vesamenu.c32
-          # Avoid the incompatible legacy SVG-to-PNG conversion in Ubuntu's live-build.
-          sudo rm -f /usr/share/live/build/bootloaders/isolinux/splash.svg
 
       - name: Patch live-build Debian trixie Contents index path
         run: |
